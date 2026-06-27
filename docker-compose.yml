@@ -1,0 +1,23 @@
+services:
+  scholar-mate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scholar-mate
+    env_file:
+      - .env
+    environment:
+      ANONYMIZED_TELEMETRY: "False"
+      PADDLE_PDX_CACHE_HOME: /app/data/paddle_cache
+      HF_HOME: /app/data/hf_cache
+      TRANSFORMERS_CACHE: /app/data/hf_cache
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./data/uploads:/app/data/uploads
+      - ./data/chroma_db:/app/data/chroma_db
+      - ./data/ocr_pages:/app/data/ocr_pages
+      - ./data/ocr_text:/app/data/ocr_text
+      - ./data/paddle_cache:/app/data/paddle_cache
+      - ./data/hf_cache:/app/data/hf_cache
+    restart: unless-stopped

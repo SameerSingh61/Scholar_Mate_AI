@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scholar_Mate AI</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">SM</span>
+        <div>
+          <h1>Scholar_Mate AI</h1>
+          <p>Academic notes assistant</p>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>AI provider</span>
+        <select id="providerInput">
+          <option value="gemini">Gemini</option>
+          <option value="openai">OpenAI</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>API key</span>
+        <input id="apiKeyInput" type="password" placeholder="Uses .env if empty" />
+      </label>
+
+      <nav class="nav" aria-label="App pages">
+        <button class="nav-button active" data-page="upload">Upload Notes</button>
+        <button class="nav-button" data-page="ask">Ask Questions</button>
+        <button class="nav-button" data-page="summary">Summarize Notes</button>
+        <button class="nav-button" data-page="exam">Exam Answers</button>
+        <button class="nav-button" data-page="short">Short Notes</button>
+        <button class="nav-button" data-page="mcq">MCQs</button>
+        <button class="nav-button" data-page="viva">Viva Questions</button>
+      </nav>
+
+      <div class="status-panel">
+        <span class="status-label">Notes status</span>
+        <strong id="notesStatus">Checking...</strong>
+        <small id="keyStatus">API key: checking...</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">RAG-Based Academic Notes Assistant</p>
+          <h2 id="pageTitle">Upload Notes</h2>
+        </div>
+      </header>
+
+      <section id="messageArea" class="message-area" aria-live="polite"></section>
+
+      <section class="page active" id="upload">
+        <div class="panel">
+          <h3>Upload PDF notes</h3>
+          <p class="muted">Upload typed, scanned, or clear handwritten PDFs. The app tries normal text extraction first, then PaddleOCR for image-based pages.</p>
+          <label class="upload-box" for="pdfInput">
+            <span>Choose PDF files</span>
+            <small>Multiple files are allowed</small>
+          </label>
+          <input id="pdfInput" type="file" accept="application/pdf,.pdf" multiple hidden />
+          <div id="fileList" class="file-list"></div>
+          <div class="upload-options">
+            <label class="field compact">
+              <span>Start page</span>
+              <input id="startPageInput" type="number" min="1" placeholder="1" />
+            </label>
+            <label class="field compact">
+              <span>End page</span>
+              <input id="endPageInput" type="number" min="1" placeholder="10" />
+            </label>
+            <label class="field compact">
+              <span>OCR mode</span>
+              <select id="ocrModeInput">
+                <option value="fast">Fast</option>
+                <option value="balanced" selected>Balanced</option>
+                <option value="accurate">Accurate</option>
+              </select>
+            </label>
+            <label class="field compact">
+              <span>OCR engine</span>
+              <select id="ocrEngineInput">
+                <option value="paddle" selected>PaddleOCR</option>
+                <option value="openai_vision">OpenAI Vision</option>
+                <option value="auto">Auto</option>
+              </select>
+            </label>
+          </div>
+          <p class="muted">For large handwritten PDFs, process a small page range first, such as pages 1-10.</p>
+          <label class="checkbox-row">
+            <input id="smartBackgroundInput" type="checkbox" checked />
+            <span>Index first batch now, then continue remaining pages in the background</span>
+          </label>
+          <div class="upload-options">
+            <label class="field compact">
+              <span>First batch pages</span>
+              <input id="initialBatchInput" type="number" min="1" value="5" />
+            </label>
+            <label class="field compact">
+              <span>Background batch pages</span>
+              <input id="backgroundBatchInput" type="number" min="1" value="5" />
+            </label>
+          </div>
+          <button id="processButton" class="primary-button">Process uploaded notes</button>
+        </div>
+
+        <div id="progressPanel" class="panel progress-panel hidden">
+          <h3>Indexing progress</h3>
+          <div class="progress-track">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
+          <p id="progressText" class="muted">Waiting for indexing to start.</p>
+        </div>
+
+        <div class="panel">
+          <h3>Sample questions</h3>
+          <ul class="sample-list">
+            <li>What is the main topic of these notes?</li>
+            <li>Explain the most important concept in simple words.</li>
+            <li>List the key points from chapter 1.</li>
+            <li>Which topics are important for exams?</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="page" id="ask">
+        <div class="panel">
+          <h3>Ask from uploaded notes</h3>
+          <label class="field">
+            <span>Your question</span>
+            <textarea id="questionInput" rows="6" placeholder="Example: Which topics are important for exams?"></textarea>
+          </label>
+          <button id="askButton" class="primary-button">Generate answer</button>
+        </div>
+        <div class="result-grid">
+          <div class="panel">
+            <h3>Answer</h3>
+            <pre id="answerOutput" class="answer-box">Your answer will appear here.</pre>
+          </div>
+          <div class="panel">
+            <h3>Source context</h3>
+            <div id="sourcesOutput" class="sources"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="summary">
+        <div class="panel">
+          <h3>Summarize uploaded notes</h3>
+          <p class="muted">Creates a structured summary using only the stored notes.</p>
+          <button class="primary-button task-button" data-task="summary">Generate summary</button>
+          <pre id="summaryOutput" class="answer-box">Summary will appear here.</pre>
+        </div>
+      </section>
+
+      <section class="page" id="exam">
+        <div class="panel">
+          <h3>Generate exam answer</h3>
+          <label class="field">
+            <span>Exam question</span>
+            <textarea id="examQuestionInput" rows="4" placeholder="Example: Explain RAG with a neat workflow."></textarea>
+          </label>
+          <label class="field compact">
+            <span>Answer style</span>
+            <select id="examStyleInput">
+              <option>5 marks</option>
+              <option>10 marks</option>
+              <option>Long answer</option>
+            </select>
+          </label>
+          <button class="primary-button task-button" data-task="exam">Generate exam answer</button>
+          <pre id="examOutput" class="answer-box">Exam answer will appear here.</pre>
+        </div>
+      </section>
+
+      <section class="page" id="short">
+        <div class="panel">
+          <h3>Generate short notes</h3>
+          <label class="field compact">
+            <span>Topic</span>
+            <input id="shortTopicInput" type="text" placeholder="Example: Vector database" />
+          </label>
+          <button class="primary-button task-button" data-task="short">Generate short notes</button>
+          <pre id="shortOutput" class="answer-box">Short notes will appear here.</pre>
+        </div>
+      </section>
+
+      <section class="page" id="mcq">
+        <div class="panel">
+          <h3>Generate MCQs</h3>
+          <label class="field compact">
+            <span>Number of MCQs</span>
+            <input id="mcqCountInput" type="number" min="3" max="15" value="5" />
+          </label>
+          <button class="primary-button task-button" data-task="mcq">Generate MCQs</button>
+          <pre id="mcqOutput" class="answer-box">MCQs will appear here.</pre>
+        </div>
+      </section>
+
+      <section class="page" id="viva">
+        <div class="panel">
+          <h3>Generate viva questions</h3>
+          <label class="field compact">
+            <span>Number of questions</span>
+            <input id="vivaCountInput" type="number" min="5" max="25" value="10" />
+          </label>
+          <button class="primary-button task-button" data-task="viva">Generate viva questions</button>
+          <pre id="vivaOutput" class="answer-box">Viva questions will appear here.</pre>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/script.js"></script>
+  </body>
+</html>
